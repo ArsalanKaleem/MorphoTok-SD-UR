@@ -1,0 +1,35 @@
+name: Wrong normalization
+description: sindhinorm changed a word it should not have, or missed one it should fix.
+labels: ["sindhinorm", "normalization"]
+body:
+  - type: textarea
+    id: input
+    attributes:
+      label: Text you typed
+      description: One sentence is enough. Since 0.3.0 the rest of the sentence can matter.
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What sindhinorm produced
+      description: Output of `sindhinorm explain "your text"` if you can, which also shows the rule.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What it should be, and why
+      description: For example a keyboard slip, two different words, a name, or an Urdu word.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`sindhinorm --version`, or \"playground\" if you used the website."
+  - type: dropdown
+    id: native
+    attributes:
+      label: Are you a native Sindhi speaker?
+      options: ["Yes", "No", "Prefer not to say"]

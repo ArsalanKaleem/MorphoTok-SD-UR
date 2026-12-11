@@ -123,3 +123,44 @@ SiPOS falls from 0.982 to 0.494 accuracy on Urdu-keyboard-typed test text; with 
 The 0.1.0 and 0.2.0 rules do not differ measurably in tagging accuracy. Of the keyboard-typed
 tokens left unrestored, 59% are native keep-list pairs (mostly تہ for ته and کی for کي), which
 points to context-sensitive handling of those pairs as the next step.
+
+## Version 0.3.0: Urdu letters and sentence context (in development, 2026-12)
+
+Three rules, each on by default in keyboard mode and each with an off switch
+(`urdu_letters`, `context`, `skip_urdu`; `Normalizer.v020(lexicon)` turns all three off):
+
+1. **Urdu letters.** ٹ ڈ ڑ are what an Urdu keyboard types for ٽ ڊ ڙ; ٹ is also used for ڻ and
+   ڈ for ڏ, which they resemble. They are rewritten only towards a spelling attested in the word
+   list (most frequent first), never by a fixed map, and kept when nothing is attested.
+   ڑ → ر was tried and rejected: it turned گڑھ into گرھ and بڑی into بري. Urdu aspirate digraphs
+   (بھ, پھ, تھ ...) were counted in Sindhi Wikipedia and left out: there they are the other heh
+   shape (پھرين = پهرين, 1,003 times), not aspirates.
+2. **Sentence context for تہ, کی, کئی.** These are real Urdu words, so the native keep-list
+   blocks them word by word, yet they were most of the keyboard-typed tokens 0.2.0 failed to
+   restore. Text is split at . ۔ ؟ ? ! and newlines. A sentence is *Sindhi* with at least two
+   pieces of Sindhi evidence (a word from a fixed list such as آهي, جي, کان after normalization;
+   the signs ۾ ۽; a word with a letter Urdu does not use) and no Urdu evidence (a fixed list
+   such as ہے, ہیں, کے, سے, نے). In a Sindhi sentence the three forms become ته, کي, ڪئي.
+3. **Urdu sentences.** A sentence with at least two Urdu evidence words and no Sindhi evidence
+   is left unchanged.
+
+The word lists and the threshold of two were chosen on dev splits only (SiPOS dev, UD Sindhi
+dev, UD Urdu dev, 20,000 Urdu Wikipedia lines: 7 of 20,000 Urdu lines judged Sindhi, none
+of their تہ/کی changed). Held-out test splits (`python scripts/21_sindhinorm_v030_eval.py --split test`
+→ `results/sdnorm/eval_v030_test.md`):
+
+| Test | 0.2.0 | 0.3.0 |
+|---|---|---|
+| UD Sindhi, ي ه ڪ typed as ی ہ ک: altered tokens restored exactly | 87.07% | **94.59%** |
+| SiPOS, same typing | 88.30% | **95.52%** |
+| UD Sindhi, also ٽ ڊ ڙ typed as ٹ ڈ ڑ | 79.90% | **93.67%** |
+| SiPOS, same | 81.35% | **95.05%** |
+| Clean UD Sindhi tokens changed | 0.03% | 0.03% |
+| Clean SiPOS tokens changed | 0.00% | 0.00% |
+| UD Urdu tokens changed (lower is better) | 51.45% | **7.59%** |
+
+These restoration figures count exact matches on whole sentences, so the 0.2.0 column differs
+from the per-token ی-only test above (94.9%). The Urdu-letter rewrites in the word list (73
+words) await native review (`data/audit/review/sd_v030_urdu_letters.csv`, git-ignored).
+Whether 0.3.0 changes the preregistered tagging result (T5) has not been tested; that would
+need a new amendment before running it.

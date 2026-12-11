@@ -66,6 +66,30 @@ KEYBOARD_FOLD = {"ی": "ي", "ى": "ي", "ے": "ي", "ہ": "ه", "ك": "ڪ"}  # 
 KEHEH, SINDHI_KAF = "ک", "ڪ"  # an Urdu keyboard has no ڪ, so ڪ is often typed as ک
 HEH_SHAPES = ("ه", "ھ")  # both used in Sindhi; merged only with fold_heh=True
 
+# 0.3.0, urdu_letters=True: Urdu letters that stand in for Sindhi ones. Each has more than one
+# possible Sindhi reading (ٹ is read as ٽ, or as ڻ, which it resembles), so they are rewritten
+# only towards a spelling attested in the word list, never by a fixed map. Urdu aspirate digraphs
+# (بھ, پھ ...) are deliberately not here: in Sindhi text they are almost always the other heh
+# shape (پھرين for پهرين), not aspirates (docs/sdnorm.md, 0.3.0).
+URDU_LETTERS: dict[str, tuple[str, ...]] = {"ٹ": ("ٽ", "ڻ"), "ڈ": ("ڊ", "ڏ"), "ڑ": ("ڙ",)}
+
+# 0.3.0, sentence context. Pairs from NATIVE_KEEP whose first word contains a non-Sindhi letter
+# and is exactly what an Urdu keyboard produces for the second. In isolation they are different
+# words (Urdu تہ, کی); inside a clearly Sindhi sentence they are typing slips and are rewritten.
+CONTEXT_PAIRS: dict[str, str] = {"تہ": "ته", "کی": "کي", "کئی": "ڪئي"}
+# Evidence that a sentence is Sindhi: these words (after normalization), the signs ۾ and ۽, or
+# a word with a letter Urdu does not use. Chosen so that Urdu text, or its keyboard look-alikes,
+# cannot produce them (Urdu ہو, ہی, نہ, جو, جا normalize to Sindhi words, so they are left out).
+SINDHI_WORDS = frozenset(
+    "جي جون کي تي کان سان آهي آهن هئي هئا ٿو ٿي ٿا ٿيو ويو وئي هن پڻ جيڪو اهو ڪري ڪيو جنهن".split()
+)
+SINDHI_SIGNS = frozenset("۾۽")
+SINDHI_ONLY_LETTERS = frozenset("ٻڄڃڇڏڊڌڍٽٿٺڀڦڻڳڱڙڪ")
+# Evidence that a sentence is Urdu: words that keyboard-typed Sindhi cannot produce.
+URDU_WORDS = frozenset("ہے ہیں کے سے نے اور یہ میں ہوں گیا والے".split())
+SENTENCE_END = frozenset(".۔؟?!\n")
+CONTEXT_MIN_SINDHI = 2  # tuned on dev data only (SiPOS dev, UD Sindhi dev, UD Urdu dev)
+
 # Pairs (variant -> would-be canonical) that a native Sindhi reviewer judged DIFFERENT or
 # UNSURE (review of 150 Wikipedia pairs, 2026-11-09; docs/findings_human_review.md §4).
 NATIVE_KEEP: frozenset[tuple[str, str]] = frozenset({
@@ -140,13 +164,24 @@ class Normalizer:
     lex_ratio: float = 50.0
     lex_max_count: int = 100
     keep: frozenset[tuple[str, str]] = NATIVE_KEEP
-    mode: str = "keyboard"  # "keyboard" (0.2.0 default) or "frequency" (the 0.1.0 rules)
+    mode: str = "keyboard"  # "keyboard" (default since 0.2.0) or "frequency" (the 0.1.0 rules)
     fold_heh: bool = False  # keyboard mode: also merge ه/ھ spellings by frequency
-    _cache: dict[str, str] = field(default_factory=dict, repr=False)
+    urdu_letters: bool = True  # keyboard mode (0.3.0): rewrite ٹ ڈ ڑ towards attested Sindhi spellings
+    context: bool = True  # keyboard mode (0.3.0): fix تہ, کی, کئی inside clearly Sindhi sentences
+    skip_urdu: bool = True  # keyboard mode (0.3.0): leave clearly Urdu sentences unchanged
+    _cache: dict[str, tuple[str, str]] = field(default_factory=dict, repr=False)
 
     def __post_init__(self) -> None:
         if self.mode not in ("keyboard", "frequency"):
             raise ValueError(f"mode must be 'keyboard' or 'frequency', not {self.mode!r}")
+        self._foreign = dict(NON_SINDHI)
+        if self.mode == "keyboard" and self.urdu_letters:
+            self._foreign.update(URDU_LETTERS)
+
+    @classmethod
+    def v020(cls, lexicon: Counter[str], **kw: object) -> Normalizer:
+        """The 0.2.0 behaviour: keyboard mode without the 0.3.0 rules."""
+        return cls(lexicon, urdu_letters=False, context=False, skip_urdu=False, **kw)  # type: ignore[arg-type]
 
     def candidates(self, word: str) -> Iterator[str]:
         """All spellings reachable by swapping look-alike letters (capped)."""
@@ -179,7 +214,7 @@ class Normalizer:
         ``lexical-guard`` (a more frequent variant exists but may be a different word),
         ``unknown-fold`` and ``unknown-kept`` (word not in the lexicon).
         """
-        if not any(c in CLASSES for c in word):
+        if not any(c in CLASSES or c in self._foreign for c in word):
             return word, "no-variant-letters"
         if self.mode == "keyboard":
             return self._decide_keyboard(word)
@@ -189,8 +224,8 @@ class Normalizer:
         """Spellings reachable by replacing keyboard letters with Sindhi ones (capped)."""
         slots: list[tuple[str, ...]] = []
         for c in word:
-            if c in NON_SINDHI:
-                slots.append(NON_SINDHI[c])
+            if c in self._foreign:
+                slots.append(self._foreign[c])
             elif c == KEHEH:
                 slots.append((KEHEH, SINDHI_KAF))
             elif self.fold_heh and c in HEH_SHAPES:
@@ -207,7 +242,7 @@ class Normalizer:
     def _decide_keyboard(self, word: str) -> tuple[str, str]:
         """Keyboard mode: rewrite only keyboard letters, only towards Sindhi letters."""
         f_w = self.lexicon.get(word, 0)
-        foreign = any(c in NON_SINDHI for c in word)
+        foreign = any(c in self._foreign for c in word)
         ranked = sorted(self._keyboard_candidates(word), key=lambda x: -self.lexicon.get(x, 0))
         for cand in ranked:
             if cand == word:
@@ -225,6 +260,8 @@ class Normalizer:
             return cand, "lexical-merge" if lexical else "encoding-merge"
         if foreign:
             folded = "".join(KEYBOARD_FOLD.get(c, c) for c in word)
+            if folded == word:
+                return word, "unknown-kept"  # only Urdu letters, none with an attested reading
             if (word, folded) not in self.keep:
                 return folded, "unknown-fold"
             return word, "native-keep"
@@ -251,27 +288,80 @@ class Normalizer:
             return word, "native-keep" if (word, top) in self.keep else "lexical-guard"
         return word, "unknown-kept" if self.lexicon.get(word, 0) == 0 else "already-canonical"
 
-    def normalize_word(self, word: str) -> str:
-        """Canonical spelling of one word."""
+    def _decide_cached(self, word: str) -> tuple[str, str]:
         if word not in self._cache:
-            self._cache[word] = self.decide(word)[0]
+            self._cache[word] = self.decide(word)
         return self._cache[word]
+
+    def normalize_word(self, word: str) -> str:
+        """Canonical spelling of one word, without sentence context."""
+        return self._decide_cached(word)[0]
+
+    def sentence_language(self, pieces: list[tuple[bool, str]]) -> str:
+        """``"sd"``, ``"ur"`` or ``""`` (unclear) for one sentence, from fixed evidence words.
+
+        Sindhi evidence: a word in ``SINDHI_WORDS`` (after normalization), a word with a letter
+        Urdu does not use, or the sign ۾ or ۽. Urdu evidence: a word in ``URDU_WORDS``. A sentence
+        is Sindhi with at least ``CONTEXT_MIN_SINDHI`` Sindhi and no Urdu evidence, and Urdu
+        with at least two Urdu and no Sindhi evidence.
+        """
+        sd = ur = 0
+        for is_w, w in pieces:
+            if not is_w:
+                sd += sum(c in SINDHI_SIGNS for c in w)
+            elif w in URDU_WORDS:
+                ur += 1
+            elif self.normalize_word(w) in SINDHI_WORDS or any(c in SINDHI_ONLY_LETTERS for c in w):
+                sd += 1
+        if sd >= CONTEXT_MIN_SINDHI and ur == 0:
+            return "sd"
+        if ur >= 2 and sd == 0:
+            return "ur"
+        return ""
+
+    def _process(self, text: str) -> list[tuple[bool, str, str, str]]:
+        """(is_word, input, output, rule) for every piece of ``text``."""
+        text = clean_zero_width(unicodedata.normalize("NFC", text))
+        pieces = list(tokens(text))
+        use_ctx = self.mode == "keyboard" and (self.context or self.skip_urdu)
+        out: list[tuple[bool, str, str, str]] = []
+        start = 0
+        for i, (is_w, w) in enumerate(pieces):
+            end = i == len(pieces) - 1 or (not is_w and any(c in SENTENCE_END for c in w))
+            if not end:
+                continue
+            sent = pieces[start : i + 1]
+            start = i + 1
+            lang = self.sentence_language(sent) if use_ctx else ""
+            for s_is_w, s_w in sent:
+                if not s_is_w:
+                    out.append((False, s_w, s_w, ""))
+                elif lang == "ur" and self.skip_urdu:
+                    out.append((True, s_w, s_w, "urdu-sentence"))
+                elif lang == "sd" and self.context and s_w in CONTEXT_PAIRS:
+                    out.append((True, s_w, CONTEXT_PAIRS[s_w], "context-merge"))
+                else:
+                    o, rule = self._decide_cached(s_w)
+                    out.append((True, s_w, o, rule))
+        return out
 
     def explain(self, text: str) -> list[dict]:
         """Per-word decisions for ``text``: input, output, rule and lexicon counts."""
-        text = clean_zero_width(unicodedata.normalize("NFC", text))
-        out = []
-        for is_w, w in tokens(text):
-            if is_w:
-                o, rule = self.decide(w)
-                out.append({"word": w, "output": o, "rule": rule,
-                            "count_in": self.lexicon.get(w, 0), "count_out": self.lexicon.get(o, 0)})  # fmt: skip
-        return out
+        return [
+            {
+                "word": w,
+                "output": o,
+                "rule": rule,
+                "count_in": self.lexicon.get(w, 0),
+                "count_out": self.lexicon.get(o, 0),
+            }
+            for is_w, w, o, rule in self._process(text)
+            if is_w
+        ]
 
     def normalize(self, text: str) -> str:
-        """NFC, zero-width cleanup, then per-word normalization."""
-        text = clean_zero_width(unicodedata.normalize("NFC", text))
-        return "".join(self.normalize_word(w) if is_w else w for is_w, w in tokens(text))
+        """NFC, zero-width cleanup, then per-word normalization (with sentence context)."""
+        return "".join(o for _, _, o, _ in self._process(text))
 
     def save(self, path: Path, min_count: int = 2) -> None:
         """Write the lexicon (counts ≥ ``min_count``) as JSON."""

@@ -1,5 +1,5 @@
 // node parity_test.mjs CASES.json LEXICON.json.gz : compare sindhinorm.js with the Python package
-// in every mode written by make_parity_cases.py (keyboard, frequency, keyboard + fold_heh).
+// in every mode written by make_parity_cases.py (keyboard, frequency, keyboard + fold_heh, 0.2.0 rules).
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { createRequire } from "node:module";
@@ -10,7 +10,9 @@ const cases = JSON.parse(readFileSync(casesPath, "utf8"));
 const lexicon = new Map(Object.entries(JSON.parse(gunzipSync(readFileSync(lexPath)).toString("utf8"))));
 let total = 0;
 for (const [name, c] of Object.entries(cases.modes)) {
-  const norm = new Normalizer(lexicon, { mode: c.options.mode, foldHeh: Boolean(c.options.fold_heh) });
+  const o = c.options;
+  const norm = new Normalizer(lexicon, { mode: o.mode, foldHeh: Boolean(o.fold_heh), urduLetters: o.urdu_letters ?? true,
+    context: o.context ?? true, skipUrdu: o.skip_urdu ?? true });
   let bad = 0;
   for (const [w, out, rule] of c.words) {
     const [o, r] = norm.decide(w);

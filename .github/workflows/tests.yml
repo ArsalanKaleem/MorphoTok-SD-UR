@@ -1,0 +1,65 @@
+# Run the test suite on every push and pull request.
+# Job 1 tests the sindhinorm package on its own, on every supported Python and on Windows.
+# Job 2 runs the whole research test suite (without the optional torch tagger tests) and
+# checks that the browser playground gives exactly the same results as the Python package.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sindhinorm:
+    name: sindhinorm (Python ${{ matrix.python }}, ${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: windows-latest
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install sindhinorm and pytest
+        run: python -m pip install ./packages/sindhinorm pytest
+      - name: Package tests
+        # test_reexport needs the research package, which job 2 installs
+        run: python -m pytest tests/test_sindhinorm.py -k "not reexport" -p no:cacheprovider
+        env:
+          PYTHONUTF8: "1"
+      - name: Command line smoke test
+        shell: bash
+        run: |
+          echo "هي ڪتاب آهی" | sindhinorm
+          sindhinorm --version
+
+  research:
+    name: Research tests and playground parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: python -m pip install -e ".[dev]" ./packages/sindhinorm
+      - name: Tests
+        run: python -m pytest
+      - name: JavaScript port matches Python
+        run: |
+          python packages/sindhinorm/playground/make_parity_cases.py "$RUNNER_TEMP/parity.json"
+          node packages/sindhinorm/playground/parity_test.mjs "$RUNNER_TEMP/parity.json" \
+            packages/sindhinorm/src/sindhinorm/data/sd_lexicon.json.gz

@@ -78,6 +78,15 @@
   const KEYBOARD_FOLD = { "ی": "ي", "ى": "ي", "ے": "ي", "ہ": "ه", "ك": "ڪ" };
   const KEHEH = "ک", SINDHI_KAF = "ڪ";
   const HEH_SHAPES = ["ه", "ھ"];
+  // 0.3.0 (see core.py for the reasoning behind each list)
+  const URDU_LETTERS = { "ٹ": ["ٽ", "ڻ"], "ڈ": ["ڊ", "ڏ"], "ڑ": ["ڙ"] };
+  const CONTEXT_PAIRS = { "تہ": "ته", "کی": "کي", "کئی": "ڪئي" };
+  const SINDHI_WORDS = new Set("جي جون کي تي کان سان آهي آهن هئي هئا ٿو ٿي ٿا ٿيو ويو وئي هن پڻ جيڪو اهو ڪري ڪيو جنهن".split(" "));
+  const SINDHI_SIGNS = new Set(["۾", "۽"]);
+  const SINDHI_ONLY_LETTERS = new Set(Array.from("ٻڄڃڇڏڊڌڍٽٿٺڀڦڻڳڱڙڪ"));
+  const URDU_WORDS = new Set("ہے ہیں کے سے نے اور یہ میں ہوں گیا والے".split(" "));
+  const SENTENCE_END = new Set([".", "۔", "؟", "?", "!", "\n"]);
+  const CONTEXT_MIN_SINDHI = 2;
 
   class Normalizer {
     constructor(lexicon, opts = {}) {
@@ -87,12 +96,16 @@
       this.keep = opts.keep ?? NATIVE_KEEP;
       this.mode = opts.mode ?? "keyboard";
       this.foldHeh = opts.foldHeh ?? false;
+      this.urduLetters = opts.urduLetters ?? true;
+      this.context = opts.context ?? true;
+      this.skipUrdu = opts.skipUrdu ?? true;
       if (this.mode !== "keyboard" && this.mode !== "frequency") throw new Error("mode must be keyboard or frequency");
+      this.foreign = { ...NON_SINDHI, ...(this.mode === "keyboard" && this.urduLetters ? URDU_LETTERS : {}) };
       this.cache = new Map();
     }
     keyboardCandidates(word) {
       const slots = Array.from(word).map((c) => {
-        if (c in NON_SINDHI) return NON_SINDHI[c];
+        if (c in this.foreign) return this.foreign[c];
         if (c === KEHEH) return [KEHEH, SINDHI_KAF];
         if (this.foldHeh && HEH_SHAPES.includes(c)) return HEH_SHAPES;
         return [c];
@@ -116,7 +129,7 @@
     decideKeyboard(word) {
       const fw = this.count(word);
       const chars = Array.from(word);
-      const foreign = chars.some((c) => c in NON_SINDHI);
+      const foreign = chars.some((c) => c in this.foreign);
       const ranked = this.keyboardCandidates(word)
         .map((c, k) => [c, this.count(c), k])
         .sort((x, y) => y[1] - x[1] || x[2] - y[2])
@@ -134,6 +147,7 @@
       }
       if (foreign) {
         const folded = chars.map((c) => KEYBOARD_FOLD[c] ?? c).join("");
+        if (folded === word) return [word, "unknown-kept"];
         if (!this.keep.has(keyOf(word, folded))) return [folded, "unknown-fold"];
         return [word, "native-keep"];
       }
@@ -175,7 +189,7 @@
       return true;
     }
     decide(word) {
-      if (!Array.from(word).some((c) => c in CLASSES)) return [word, "no-variant-letters"];
+      if (!Array.from(word).some((c) => c in CLASSES || c in this.foreign)) return [word, "no-variant-letters"];
       if (this.mode === "keyboard") return this.decideKeyboard(word);
       const ranked = this.candidates(word)
         .map((c, k) => [c, this.count(c), k])
@@ -192,28 +206,52 @@
       if (top !== undefined) return [word, this.keep.has(keyOf(word, top)) ? "native-keep" : "lexical-guard"];
       return [word, fw === 0 ? "unknown-kept" : "already-canonical"];
     }
-    normalizeWord(word) {
-      if (!this.cache.has(word)) this.cache.set(word, this.decide(word)[0]);
+    decideCached(word) {
+      if (!this.cache.has(word)) this.cache.set(word, this.decide(word));
       return this.cache.get(word);
     }
-    normalize(text) {
-      const t = cleanZeroWidth(text.normalize("NFC"));
-      return tokens(t).map(([isW, w]) => (isW ? this.normalizeWord(w) : w)).join("");
+    normalizeWord(word) { return this.decideCached(word)[0]; }
+    sentenceLanguage(pieces) {
+      let sd = 0, ur = 0;
+      for (const [isW, w] of pieces) {
+        if (!isW) { for (const c of w) if (SINDHI_SIGNS.has(c)) sd++; }
+        else if (URDU_WORDS.has(w)) ur++;
+        else if (SINDHI_WORDS.has(this.normalizeWord(w)) || Array.from(w).some((c) => SINDHI_ONLY_LETTERS.has(c))) sd++;
+      }
+      if (sd >= CONTEXT_MIN_SINDHI && ur === 0) return "sd";
+      if (ur >= 2 && sd === 0) return "ur";
+      return "";
     }
-    explain(text) {
-      const t = cleanZeroWidth(text.normalize("NFC"));
+    process(text) {
+      const pieces = tokens(cleanZeroWidth(text.normalize("NFC")));
+      const useCtx = this.mode === "keyboard" && (this.context || this.skipUrdu);
       const out = [];
-      for (const [isW, w] of tokens(t)) {
-        if (!isW) continue;
-        const [o, rule] = this.decide(w);
-        out.push({ word: w, output: o, rule, count_in: this.count(w), count_out: this.count(o) });
+      let start = 0;
+      for (let i = 0; i < pieces.length; i++) {
+        const [isW, w] = pieces[i];
+        const end = i === pieces.length - 1 || (!isW && Array.from(w).some((c) => SENTENCE_END.has(c)));
+        if (!end) continue;
+        const sent = pieces.slice(start, i + 1);
+        start = i + 1;
+        const lang = useCtx ? this.sentenceLanguage(sent) : "";
+        for (const [sw, s] of sent) {
+          if (!sw) out.push([false, s, s, ""]);
+          else if (lang === "ur" && this.skipUrdu) out.push([true, s, s, "urdu-sentence"]);
+          else if (lang === "sd" && this.context && s in CONTEXT_PAIRS) out.push([true, s, CONTEXT_PAIRS[s], "context-merge"]);
+          else { const [o, rule] = this.decideCached(s); out.push([true, s, o, rule]); }
+        }
       }
       return out;
+    }
+    normalize(text) { return this.process(text).map((x) => x[2]).join(""); }
+    explain(text) {
+      return this.process(text).filter((x) => x[0]).map(([, w, o, rule]) =>
+        ({ word: w, output: o, rule, count_in: this.count(w), count_out: this.count(o) }));
     }
   }
 
   const api = { ZWNJ, ZWJ, CLASSES, MEMBERS, LEXICAL, SAFE_OOV, NATIVE_KEEP, NATIVE_KEEP_LIST, keyOf,
-    NON_SINDHI, KEYBOARD_FOLD, isWordChar, cleanZeroWidth, tokens, Normalizer };
+    NON_SINDHI, KEYBOARD_FOLD, URDU_LETTERS, CONTEXT_PAIRS, isWordChar, cleanZeroWidth, tokens, Normalizer };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.sindhinorm = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

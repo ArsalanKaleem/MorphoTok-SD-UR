@@ -20,7 +20,15 @@ from .core import Normalizer, build_lexicon
 
 
 def _load(a: argparse.Namespace) -> Normalizer:
-    kw = {"lex_ratio": a.lex_ratio, "lex_max_count": a.lex_max_count, "mode": a.mode, "fold_heh": a.fold_heh}
+    kw = {
+        "lex_ratio": a.lex_ratio,
+        "lex_max_count": a.lex_max_count,
+        "mode": a.mode,
+        "fold_heh": a.fold_heh,
+        "urdu_letters": not a.no_urdu_letters,
+        "context": not a.no_context,
+        "skip_urdu": not a.keep_urdu,
+    }
     return Normalizer.load(a.lexicon, **kw) if a.lexicon else Normalizer.default(**kw)
 
 
@@ -53,6 +61,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="keyboard (default): fix only letters typed on Urdu/Persian/Arabic keyboards; "
                     "frequency: the 0.1.0 rules")  # fmt: skip
     ap.add_argument("--fold-heh", action="store_true", help="keyboard mode: also merge ه/ھ spellings")
+    ap.add_argument("--no-urdu-letters", action="store_true", help="do not rewrite ٹ ڈ ڑ (0.2.0 behaviour)")
+    ap.add_argument("--no-context", action="store_true", help="do not fix تہ, کی, کئی in Sindhi sentences")
+    ap.add_argument("--keep-urdu", action="store_true", help="normalize Urdu sentences too (0.2.0 behaviour)")
     if cmd == "explain":
         ap.add_argument("text", nargs="+")
         ap.add_argument("--json", action="store_true")

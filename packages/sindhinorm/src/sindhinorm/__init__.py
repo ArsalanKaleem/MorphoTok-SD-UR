@@ -11,22 +11,25 @@ from functools import lru_cache
 
 from .core import (
     CLASSES,
+    CONTEXT_PAIRS,
     KEYBOARD_FOLD,
     LEXICAL,
     MEMBERS,
     NATIVE_KEEP,
     NON_SINDHI,
     SAFE_OOV,
+    URDU_LETTERS,
     Normalizer,
     build_lexicon,
     clean_zero_width,
     tokens,
 )
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = [
-    "CLASSES", "KEYBOARD_FOLD", "LEXICAL", "MEMBERS", "NATIVE_KEEP", "NON_SINDHI", "SAFE_OOV", "Normalizer", "build_lexicon",
-    "clean_zero_width", "default_normalizer", "explain", "normalize", "tokens",
+    "CLASSES", "CONTEXT_PAIRS", "KEYBOARD_FOLD", "LEXICAL", "MEMBERS", "NATIVE_KEEP", "NON_SINDHI", "SAFE_OOV",
+    "URDU_LETTERS", "Normalizer", "build_lexicon", "clean_zero_width", "default_normalizer", "explain", "normalize",
+    "tokens",
 ]  # fmt: skip
 
 

@@ -25,6 +25,8 @@ from sindhinorm import Normalizer, default_normalizer, explain, normalize
 
 normalize("هي ڪتاب آهی")  # 'هي ڪتاب آهي' (Farsi yeh fixed)
 normalize("ڪي کي")  # 'ڪي کي' (two different words: left alone)
+normalize("هن چيو تہ ٹنڈو ۾ آهي")  # 'هن چيو ته ٽنڊو ۾ آهي' (0.3.0: Urdu letters, context)
+normalize("یہ کتاب میں نے پڑھی ہے")  # unchanged: an Urdu sentence is left alone
 
 explain("ہن آهی کري کتاب")
 # [{'word': 'ہن',   'output': 'هن',   'rule': 'encoding-merge', 'count_in': 0,  'count_out': 22047},
@@ -35,6 +37,7 @@ explain("ہن آهی کري کتاب")
 lexicon = default_normalizer().lexicon
 Normalizer(lexicon, fold_heh=True)  # also merge the two heh shapes (ھن -> هن) by frequency
 Normalizer(lexicon, mode="frequency")  # the 0.1.0 rules, for reproducing earlier results
+Normalizer.v020(lexicon)  # the 0.2.0 rules (no Urdu letters, no sentence context)
 ```
 
 Command line:
@@ -45,6 +48,7 @@ sindhinorm input.txt -o output.txt
 sindhinorm explain "ہن آهی کري"
 sindhinorm --fold-heh < input.txt > output.txt
 sindhinorm --mode frequency < input.txt > output.txt     # 0.1.0 rules
+sindhinorm --no-urdu-letters --no-context --keep-urdu < input.txt > output.txt   # 0.2.0 rules
 sindhinorm build-lexicon my_corpus.txt -o my_lexicon.json.gz   # your own word counts
 sindhinorm -l my_lexicon.json.gz < input.txt > output.txt
 ```
@@ -63,11 +67,21 @@ sindhinorm -l my_lexicon.json.gz < input.txt > output.txt
 6. 24 pairs judged different or unsure by a native reviewer are never merged.
 7. Words not in the word list get the usual Sindhi letter for each keyboard letter
    (ی ى ے → ي, ہ → ه, ك → ڪ).
+8. *(0.3.0)* Urdu letters ٹ ڈ ڑ, typed for ٽ ڊ ڙ (or the look-alikes ڻ ڏ), are rewritten
+   only towards a spelling in the word list: ٹنڈو → ٽنڊو, ماٹھو → ماڻھو. Otherwise they are kept.
+9. *(0.3.0)* Text is split into sentences. In a sentence with clear Sindhi evidence (at least
+   two of: words such as آهي, جي, کان; the signs ۾ ۽; letters Urdu does not use) and no Urdu
+   evidence, the Urdu-keyboard forms تہ, کی, کئی become ته, کي, ڪئي. Alone, they are left as
+   typed, because they are real Urdu words.
+10. *(0.3.0)* A sentence with clear Urdu evidence (ہے, ہیں, کے, سے, نے ...) and no Sindhi
+   evidence is left unchanged.
 
 `mode="frequency"` restores the 0.1.0 rules: the most frequent look-alike spelling wins, in
 either direction. `explain` reports which rule decided each word: `encoding-merge`,
 `lexical-merge`, `native-keep`, `lexical-guard` (a more frequent variant exists but may be another
-word), `already-canonical`, `no-variant-letters`, `unknown-fold` or `unknown-kept`.
+word), `already-canonical`, `no-variant-letters`, `unknown-fold`, `unknown-kept`,
+`context-merge` (rule 9) or `urdu-sentence` (rule 10). Each 0.3.0 rule can be switched off:
+`urdu_letters=False`, `context=False`, `skip_urdu=False`.
 
 ## How well it works
 
@@ -81,6 +95,17 @@ Measured with the bundled word list (details and scripts:
 | Clean UD Sindhi words changed | **0.03%** | 1.35% |
 | Clean Sindhi news (SiPOS, 293,683 tokens) changed | **0.002%** | 0.39% |
 
+0.3.0 against 0.2.0, held-out test splits, whole sentences
+([results](https://github.com/ArsalanKaleem/MorphoTok-SD-UR/blob/main/results/sdnorm/eval_v030_test.md)):
+
+| Test | 0.2.0 | 0.3.0 |
+|---|---|---|
+| Keyboard-typed UD Sindhi (ي ه ڪ typed as ی ہ ک): restored exactly | 87.1% | **94.6%** |
+| Keyboard-typed SiPOS news: restored exactly | 88.3% | **95.5%** |
+| Same, with ٽ ڊ ڙ also typed as ٹ ڈ ڑ: UD / SiPOS | 79.9% / 81.4% | **93.7% / 95.1%** |
+| Clean Sindhi changed: UD / SiPOS | 0.03% / 0.00% | 0.03% / 0.00% |
+| Urdu text (UD Urdu) changed (lower is better) | 51.5% | **7.6%** |
+
 **Does it help NLP models?** In a preregistered test, a part-of-speech tagger trained on Sindhi
 news (SiPOS) scored 0.982 on clean text but only 0.494 on the same text typed on an Urdu keyboard.
 Normalizing with 0.2.0 brought it back to **0.924** (+0.43), with no measurable change on clean
@@ -93,6 +118,9 @@ The 0.1.0 rules followed Wikipedia's majority spelling even into non-Sindhi lett
 * Frequency cannot always tell a rare real word from a typing slip when ک and ڪ both give real
   words. The native keep-list covers the 24 reviewed cases.
 * One native reviewer. Sindhi only (no Urdu mode).
+* Sentence context relies on a short list of evidence words: a very short Sindhi sentence
+  (one or two words) usually has too little evidence, so تہ and کی stay as typed there.
+* Spelling slips that are not keyboard letters (ڇوڪڑو for ڇوڪرو, بولي for ٻولي) are not fixed.
 
 ## Citing
 

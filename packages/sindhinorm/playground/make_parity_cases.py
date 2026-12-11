@@ -17,29 +17,35 @@ import sindhinorm
 norm = sindhinorm.default_normalizer()
 words = list(norm.lexicon)
 sub = str.maketrans({"ي": "ی", "ه": "ہ", "ڪ": "ک"})
+urdu = str.maketrans({"ٽ": "ٹ", "ڊ": "ڈ", "ڙ": "ڑ", "ڻ": "ٹ", "ڏ": "ڈ"})
 rng = random.Random(7)
 variants = []
 for w in words:
     variants.append(w.translate(sub))
     variants.append(w.replace("ي", "ى").replace("ه", "ھ"))
+    if w.translate(urdu) != w:
+        variants.append(w.translate(urdu).translate(sub))
     chars = list(w)
     for i, c in enumerate(chars):
         if c in sindhinorm.CLASSES and rng.random() < 0.5:
             chars[i] = rng.choice(sindhinorm.MEMBERS[sindhinorm.CLASSES[c]])
     variants.append("".join(chars))
 all_words = sorted(set(words) | set(variants))
+# words that drive the 0.3.0 sentence rules, drawn often so that texts exercise them
+context_words = sorted(sindhinorm.CONTEXT_PAIRS) + "جي کي آهي آهن ۾ ۽ ہے ہیں کے سے نے اور یہ میں".split()
 pieces = ["\u200c", "\u200d", " ", "، ", ". ", "\n", "ءَ", "123", "abc", "\u200c\u200c", "؟"]
 texts = []
 for _ in range(3000):
     parts = []
     for _ in range(rng.randint(1, 12)):
-        parts.append(rng.choice(all_words))
+        parts.append(rng.choice(context_words if rng.random() < 0.4 else all_words))
         parts.append(rng.choice(pieces))
     texts.append("".join(parts))
 MODES = {  # name -> Normalizer options (the JS port uses the camelCase spelling)
     "keyboard": {"mode": "keyboard"},
     "frequency": {"mode": "frequency"},
     "keyboard_foldheh": {"mode": "keyboard", "fold_heh": True},
+    "v020": {"mode": "keyboard", "urdu_letters": False, "context": False, "skip_urdu": False},
 }
 cases: dict = {"modes": {}}
 for name, opts in MODES.items():

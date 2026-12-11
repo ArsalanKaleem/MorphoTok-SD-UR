@@ -121,7 +121,7 @@ textarea, .out { font-family: var(--f-sd); font-size: 1.25rem; line-height: 2; d
 textarea { resize: vertical; }
 .out { white-space: pre-wrap; overflow-wrap: anywhere; }
 .out mark { background: var(--indigo-soft); color: var(--ink); border-radius: 3px; padding: 0 2px; cursor: pointer; border-bottom: 2px solid var(--indigo); }
-.out mark.lexical-merge { background: var(--madder-soft); border-bottom-color: var(--madder); }
+.out mark.lexical-merge, .out mark.context-merge { background: var(--madder-soft); border-bottom-color: var(--madder); }
 .out mark.kept { background: transparent; border-bottom: 2px dotted var(--ochre); }
 .out mark.sel { outline: 2px solid var(--ink); outline-offset: 1px; }
 .tools { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -136,8 +136,8 @@ textarea { resize: vertical; }
 .stat b { color: var(--ink); font-variant-numeric: tabular-nums; font-weight: 500; }
 .chip { display: inline-block; font-family: var(--f-mono); font-size: 0.74rem; padding: 1px 7px; border-radius: 999px; white-space: nowrap; }
 .chip.encoding-merge, .chip.unknown-fold { background: var(--indigo-soft); color: var(--indigo); }
-.chip.lexical-merge { background: var(--madder-soft); color: var(--madder); }
-.chip.native-keep, .chip.lexical-guard { background: var(--ochre-soft); color: var(--ochre); }
+.chip.lexical-merge, .chip.context-merge { background: var(--madder-soft); color: var(--madder); }
+.chip.native-keep, .chip.lexical-guard, .chip.urdu-sentence { background: var(--ochre-soft); color: var(--ochre); }
 .chip.already-canonical, .chip.unknown-kept, .chip.no-variant-letters { background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
 .lower { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .lower > div { border-top: 1px solid var(--line); padding-top: 12px; display: grid; gap: 10px; min-width: 0; }
@@ -202,13 +202,13 @@ footer.site { border-top: 1px solid var(--line); margin-top: 30px; padding-top: 
     <a href="#evaluation" data-top="evaluation">Results</a>
   </nav>
   <div class="topright">
-    <span class="ver">v0.2.0</span>
+    <span class="ver">v0.3.0</span>
     <a class="hide-sm" href="https://pypi.org/project/sindhinorm/" target="_blank" rel="noopener">PyPI</a>
     <a href="https://github.com/ArsalanKaleem/MorphoTok-SD-UR" target="_blank" rel="noopener">GitHub</a>
   </div>
 </header>
 
-<div class="announce"><b>sindhinorm 0.2.0</b> fixes only the letters a non-Sindhi keyboard produces and leaves correct Sindhi alone. <a href="#changelog">What's new</a></div>
+<div class="announce"><b>sindhinorm 0.3.0</b> also fixes Urdu letters (ٹ ڈ ڑ), reads the sentence to fix تہ and کی, and leaves Urdu sentences alone. <a href="#changelog">What's new</a></div>
 
 <div class="frame">
   <nav class="side" id="sideNav" aria-label="Documentation">
@@ -325,7 +325,8 @@ explain("ہن آهی کري")
             <div class="settings">
               <label for="modeSel">Rules
                 <select id="modeSel">
-                  <option value="keyboard" selected>0.2.0: fix keyboard letters only (default)</option>
+                  <option value="keyboard" selected>0.3.0: keyboard letters, Urdu letters, sentence context (default)</option>
+                  <option value="v020">0.2.0: keyboard letters only, word by word</option>
                   <option value="frequency">0.1.0: most frequent spelling wins</option>
                 </select>
               </label>
@@ -368,8 +369,11 @@ explain("ہن آهی کري")
           <li>A word written entirely in Sindhi letters is otherwise left as it is.</li>
           <li>24 pairs that a native Sindhi speaker judged to be different words (or was unsure about) are never merged, for example <bdi class="sdi" lang="sd">کي</bdi> / <bdi class="sdi" lang="sd">ڪي</bdi>.</li>
           <li>Words not in the word list get the usual Sindhi letter for each keyboard letter: <bdi class="sdi" lang="sd">ی ى ے</bdi> → <bdi class="sdi" lang="sd">ي</bdi>, <bdi class="sdi" lang="sd">ہ</bdi> → <bdi class="sdi" lang="sd">ه</bdi>, <bdi class="sdi" lang="sd">ك</bdi> → <bdi class="sdi" lang="sd">ڪ</bdi>.</li>
+          <li><em>0.3.0.</em> Urdu letters <bdi class="sdi" lang="sd">ٹ ڈ ڑ</bdi>, typed for <bdi class="sdi" lang="sd">ٽ ڊ ڙ</bdi> (or the look-alikes <bdi class="sdi" lang="sd">ڻ ڏ</bdi>), are rewritten only towards a spelling in the word list: <bdi class="sdi" lang="sd">ٹنڈو</bdi> → <bdi class="sdi" lang="sd">ٽنڊو</bdi>, <bdi class="sdi" lang="sd">ماٹھو</bdi> → <bdi class="sdi" lang="sd">ماڻھو</bdi>.</li>
+          <li><em>0.3.0.</em> In a sentence with clear Sindhi evidence (at least two of: words such as <bdi class="sdi" lang="sd">آهي</bdi>, <bdi class="sdi" lang="sd">جي</bdi>, <bdi class="sdi" lang="sd">کان</bdi>; the signs <bdi class="sdi" lang="sd">۾ ۽</bdi>; letters Urdu does not use) and no Urdu evidence, <bdi class="sdi" lang="sd">تہ کی کئی</bdi> become <bdi class="sdi" lang="sd">ته کي ڪئي</bdi>.</li>
+          <li><em>0.3.0.</em> A sentence with clear Urdu evidence (<bdi class="sdi" lang="sd">ہے ہیں کے سے نے</bdi> …) and no Sindhi evidence is left unchanged.</li>
         </ol>
-        <p><code>explain</code> names the rule behind each decision: <code>encoding-merge</code>, <code>lexical-merge</code>, <code>native-keep</code>, <code>lexical-guard</code>, <code>already-canonical</code>, <code>no-variant-letters</code>, <code>unknown-fold</code> or <code>unknown-kept</code>.</p>
+        <p><code>explain</code> names the rule behind each decision: <code>encoding-merge</code>, <code>lexical-merge</code>, <code>native-keep</code>, <code>lexical-guard</code>, <code>already-canonical</code>, <code>no-variant-letters</code>, <code>unknown-fold</code>, <code>unknown-kept</code>, <code>context-merge</code> or <code>urdu-sentence</code>.</p>
       </section>
 
       <section class="doc" id="options">
@@ -379,6 +383,8 @@ explain("ہن آهی کري")
 lexicon = default_normalizer().lexicon
 Normalizer(lexicon, fold_heh=True)        <span class="c"># also merge ه / ھ by frequency (ھن -> هن)</span>
 Normalizer(lexicon, mode="frequency")     <span class="c"># the 0.1.0 rules, for reproducing earlier results</span>
+Normalizer.v020(lexicon)                  <span class="c"># the 0.2.0 rules</span>
+Normalizer(lexicon, urdu_letters=False, context=False, skip_urdu=False)   <span class="c"># switch off each 0.3.0 rule</span>
 Normalizer(lexicon, lex_ratio=50, lex_max_count=100)   <span class="c"># the ک -> ڪ guard</span></code></pre></div>
         <p>Both heh shapes (<bdi class="sdi" lang="sd">ه</bdi>, <bdi class="sdi" lang="sd">ھ</bdi>) are used in Sindhi, so they are kept as typed unless you set <code>fold_heh=True</code>.</p>
       </section>
@@ -392,7 +398,7 @@ Normalizer(lexicon, lex_ratio=50, lex_max_count=100)   <span class="c"># the ک 
           <dd>One entry per word: <code>word</code>, <code>output</code>, <code>rule</code>, <code>count_in</code>, <code>count_out</code>.</dd>
           <dt>default_normalizer() -&gt; Normalizer</dt>
           <dd>The shared normalizer with the bundled word list, loaded once.</dd>
-          <dt>Normalizer(lexicon, lex_ratio=50.0, lex_max_count=100, keep=NATIVE_KEEP, mode="keyboard", fold_heh=False)</dt>
+          <dt>Normalizer(lexicon, lex_ratio=50.0, lex_max_count=100, keep=NATIVE_KEEP, mode="keyboard", fold_heh=False, urdu_letters=True, context=True, skip_urdu=True)</dt>
           <dd>Methods <code>normalize(text)</code>, <code>normalize_word(word)</code>, <code>decide(word)</code> → (spelling, rule), <code>explain(text)</code>, <code>save(path)</code>; class methods <code>Normalizer.default()</code> and <code>Normalizer.load(path)</code> (plain or <code>.gz</code> JSON).</dd>
           <dt>build_lexicon(lines) -&gt; Counter</dt>
           <dd>Word counts from your own corpus, after the same Unicode and zero-width clean-up.</dd>
@@ -406,6 +412,7 @@ sindhinorm input.txt -o output.txt
 sindhinorm explain "ہن آهی کري"
 sindhinorm --fold-heh &lt; input.txt &gt; output.txt
 sindhinorm --mode frequency &lt; input.txt &gt; output.txt     <span class="c"># 0.1.0 rules</span>
+sindhinorm --no-urdu-letters --no-context --keep-urdu &lt; input.txt &gt; output.txt   <span class="c"># 0.2.0 rules</span>
 sindhinorm build-lexicon my_corpus.txt -o my_lexicon.json.gz
 sindhinorm -l my_lexicon.json.gz &lt; input.txt &gt; output.txt</code></pre></div>
       </section>
@@ -423,6 +430,18 @@ sindhinorm -l my_lexicon.json.gz &lt; input.txt &gt; output.txt</code></pre></di
           </tbody>
         </table></div>
         <p>The 0.1.0 rules followed Wikipedia's majority spelling even into non-Sindhi letters (<bdi class="sdi" lang="sd">عبدالقدير</bdi> → <bdi class="sdi" lang="sd">عبدالقدیر</bdi>) and between real words (<bdi class="sdi" lang="sd">لڪيل</bdi> → <bdi class="sdi" lang="sd">لکيل</bdi>). Version 0.2.0 makes neither change.</p>
+        <h3>0.3.0 against 0.2.0</h3>
+        <p>Held-out test splits, whole sentences normalized.</p>
+        <div class="tablewrap"><table class="t">
+          <thead><tr><th>Test</th><th>0.2.0</th><th>0.3.0</th></tr></thead>
+          <tbody>
+            <tr><td>Keyboard-typed UD Sindhi (<bdi class="sdi" lang="sd">ي ه ڪ</bdi> typed as <bdi class="sdi" lang="sd">ی ہ ک</bdi>): restored exactly</td><td class="n">87.1%</td><td class="n"><b>94.6%</b></td></tr>
+            <tr><td>Keyboard-typed SiPOS news: restored exactly</td><td class="n">88.3%</td><td class="n"><b>95.5%</b></td></tr>
+            <tr><td>Same, with <bdi class="sdi" lang="sd">ٽ ڊ ڙ</bdi> also typed as <bdi class="sdi" lang="sd">ٹ ڈ ڑ</bdi>: UD / SiPOS</td><td class="n">79.9% / 81.4%</td><td class="n"><b>93.7% / 95.1%</b></td></tr>
+            <tr><td>Clean Sindhi changed: UD / SiPOS</td><td class="n">0.03% / 0.00%</td><td class="n">0.03% / 0.00%</td></tr>
+            <tr><td>Urdu text (UD Urdu) changed, lower is better</td><td class="n">51.5%</td><td class="n"><b>7.6%</b></td></tr>
+          </tbody>
+        </table></div>
       </section>
 
       <section class="doc" id="tagging">
@@ -442,13 +461,21 @@ sindhinorm -l my_lexicon.json.gz &lt; input.txt &gt; output.txt</code></pre></di
         <h2>Limits</h2>
         <ul>
           <li>Frequency cannot always tell a rare real word from a typing slip when <bdi class="sdi" lang="sd">ک</bdi> and <bdi class="sdi" lang="sd">ڪ</bdi> both give real words; the native keep-list covers the 24 reviewed cases.</li>
-          <li>The keep-list is applied without context, so <bdi class="sdi" lang="sd">تہ</bdi> and <bdi class="sdi" lang="sd">کی</bdi> stay as typed even where they are clearly typing slips for <bdi class="sdi" lang="sd">ته</bdi> and <bdi class="sdi" lang="sd">کي</bdi>.</li>
+          <li>Sentence context uses a short list of evidence words, so in a very short sentence <bdi class="sdi" lang="sd">تہ</bdi> and <bdi class="sdi" lang="sd">کی</bdi> may stay as typed.</li>
+          <li>Spelling slips that are not keyboard letters (<bdi class="sdi" lang="sd">ڇوڪڑو</bdi> for <bdi class="sdi" lang="sd">ڇوڪرو</bdi>, <bdi class="sdi" lang="sd">بولي</bdi> for <bdi class="sdi" lang="sd">ٻولي</bdi>) are not fixed.</li>
           <li>One native reviewer. Sindhi only; there is no Urdu mode.</li>
         </ul>
       </section>
 
       <section class="doc" id="changelog">
         <h2>Changelog</h2>
+        <h3>0.3.0</h3>
+        <ul>
+          <li>Urdu letters ٹ ڈ ڑ are rewritten towards attested Sindhi spellings.</li>
+          <li>Sentence context: تہ, کی, کئی become ته, کي, ڪئي inside clearly Sindhi sentences. Keyboard-typed news restored: 88.3% → 95.5%.</li>
+          <li>Clearly Urdu sentences are left alone: Urdu words changed 51.5% → 7.6%.</li>
+          <li><code>Normalizer.v020()</code> and CLI flags restore the 0.2.0 behaviour.</li>
+        </ul>
         <h3>0.2.0</h3>
         <ul>
           <li>New default keyboard mode: only letters produced by Urdu, Persian or Arabic keyboards are rewritten, towards Sindhi letters; correct Sindhi is left alone. Clean news text changed: 0.39% → 0.002%.</li>
@@ -509,6 +536,8 @@ const LEXICON_GZ_B64 = "__LEXICON_B64__";
     "unknown-fold": "Not in the word list; keyboard letters were replaced with their usual Sindhi letters (<bdi>ی</bdi> <bdi>ى</bdi> <bdi>ے</bdi> → <bdi>ي</bdi>, <bdi>ہ</bdi> → <bdi>ه</bdi>, <bdi>ك</bdi> → <bdi>ڪ</bdi>).",
     "unknown-kept": "Not in the lexicon and nothing safe to fold. Left alone.",
     "no-variant-letters": "Contains no look-alike letters.",
+    "context-merge": "An Urdu-keyboard form (<bdi>تہ</bdi>, <bdi>کی</bdi>, <bdi>کئی</bdi>) that is a real Urdu word on its own, but this sentence is clearly Sindhi, so it is a typing slip for the Sindhi word.",
+    "urdu-sentence": "This sentence is clearly Urdu (words such as <bdi>ہے</bdi>, <bdi>کے</bdi>, <bdi>سے</bdi> and no Sindhi evidence), so it is left exactly as written.",
   };
   let norm = null, lastRows = [], selected = null, scrambleState = null;
 
@@ -521,25 +550,25 @@ const LEXICON_GZ_B64 = "__LEXICON_B64__";
   function makeNormalizer() {
     const keep = $("keepOn").checked ? S.NATIVE_KEEP : new Set();
     norm = new S.Normalizer(lexicon, { lexRatio: +$("ratio").value, lexMaxCount: +$("maxc").value, keep,
-      mode: $("modeSel").value, foldHeh: $("foldHeh").checked });
+      foldHeh: $("foldHeh").checked, ...(
+        $("modeSel").value === "v020" ? { mode: "keyboard", urduLetters: false, context: false, skipUrdu: false }
+        : { mode: $("modeSel").value }) });
   }
 
   function hexOf(c) { return "U+" + c.codePointAt(0).toString(16).toUpperCase().padStart(4, "0"); }
   function esc(s) { return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
-  const KEPT = new Set(["native-keep", "lexical-guard"]);
+  const KEPT = new Set(["native-keep", "lexical-guard", "urdu-sentence"]);
 
   function render() {
     if (!norm) return;
     const text = $("input").value;
     const cleaned = S.cleanZeroWidth(text.normalize("NFC"));
-    const toks = S.tokens(cleaned);
     const out = $("output");
     const parts = [];
     const rows = [];
     let wi = 0;
-    for (const [isW, w] of toks) {
+    for (const [isW, w, o, rule] of norm.process(cleaned)) {
       if (!isW) { parts.push(esc(w)); continue; }
-      const [o, rule] = norm.decide(w);
       const row = { i: wi++, word: w, output: o, rule, cin: norm.count(w), cout: norm.count(o) };
       rows.push(row);
       if (o !== w) parts.push(`<mark tabindex="0" class="${rule}" data-i="${row.i}">${esc(o)}</mark>`);
@@ -553,11 +582,12 @@ const LEXICON_GZ_B64 = "__LEXICON_B64__";
     const changed = rows.filter((r) => r.word !== r.output).length;
     $("stats").innerHTML = [
       ["words", rows.length], ["changed", changed], ["encoding fixes", count("encoding-merge") + count("unknown-fold")],
-      ["letter fixes", count("lexical-merge")], ["protected", count("native-keep") + count("lexical-guard")],
+      ["letter fixes", count("lexical-merge") + count("context-merge")], ["protected", count("native-keep") + count("lexical-guard")],
+      ["Urdu words left alone", count("urdu-sentence")],
       ["zero-width removed", zw],
     ].map(([k, v]) => `<span class="stat"><b>${v}</b> ${k}</span>`).join("");
     // decisions: unique words, interesting first
-    const order = ["lexical-merge", "encoding-merge", "unknown-fold", "native-keep", "lexical-guard", "unknown-kept", "already-canonical"];
+    const order = ["context-merge", "lexical-merge", "encoding-merge", "unknown-fold", "native-keep", "lexical-guard", "urdu-sentence", "unknown-kept", "already-canonical"];
     const seen = new Map();
     for (const r of rows) if (r.rule !== "no-variant-letters" && !seen.has(r.word)) seen.set(r.word, r);
     const uniq = [...seen.values()].sort((a, b) => order.indexOf(a.rule) - order.indexOf(b.rule));
@@ -591,7 +621,7 @@ const LEXICON_GZ_B64 = "__LEXICON_B64__";
   }
 
   // Simulate typing on an Urdu keyboard: the layout has no ي, ه or ڪ keys.
-  const URDU = { "ي": ["ی"], "ه": ["ہ"], "ڪ": ["ک"] };
+  const URDU = { "ي": ["ی"], "ه": ["ہ"], "ڪ": ["ک"], "ٽ": ["ٹ"], "ڊ": ["ڈ"], "ڙ": ["ڑ"] };
   function scramble() {
     if (!lexicon) return;
     const src = $("input").value;

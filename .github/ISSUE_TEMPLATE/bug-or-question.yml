@@ -1,0 +1,14 @@
+name: Bug, question or idea
+description: Something broken, unclear, or a feature you would like.
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened or what would you like?
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How to reproduce (for bugs)
+      description: Commands or code, the output you got, and your Python version and operating system.
