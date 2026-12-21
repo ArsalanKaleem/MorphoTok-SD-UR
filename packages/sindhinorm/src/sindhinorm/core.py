@@ -91,12 +91,20 @@ SENTENCE_END = frozenset(".۔؟?!\n")
 CONTEXT_MIN_SINDHI = 2  # tuned on dev data only (SiPOS dev, UD Sindhi dev, UD Urdu dev)
 
 # Pairs (variant -> would-be canonical) that a native Sindhi reviewer judged DIFFERENT or
-# UNSURE (review of 150 Wikipedia pairs, 2026-11-09; docs/findings_human_review.md §4).
+# UNSURE (review of 150 Wikipedia pairs, 2026-11-09; docs/findings_human_review.md §4), plus
+# the 0.3.0 review below.
 NATIVE_KEEP: frozenset[tuple[str, str]] = frozenset({
     ("جے", "جي"), ("ڪي", "کي"), ("کے", "کي"), ("کی", "کي"), ("ڪان", "کان"), ("تہ", "ته"),
     ("تھ", "ته"), ("کري", "ڪري"), ("كيو", "ڪيو"), ("کيو", "ڪيو"), ("ہے", "هي"), ("کئی", "ڪئي"),
     ("كئي", "ڪئي"), ("کئي", "ڪئي"), ("ڪيس", "کيس"), ("شاھھ", "شاهه"), ("کن", "ڪن"), ("كن", "ڪن"),
     ("ڪجھھ", "ڪجهه"), ("ڪجھہ", "ڪجهه"), ("ڪجهھ", "ڪجهه"), ("ڏڪڻ", "ڏکڻ"), ("کو", "ڪو"), ("کيل", "ڪيل"),
+})  # fmt: skip
+# 0.3.0: Urdu-letter rewrites a native reviewer judged DIFFERENT, a wrong word, or UNSURE
+# (review of the 73 rewrites the rule makes in the word list, 2026-12-22; docs/sdnorm.md).
+NATIVE_KEEP = NATIVE_KEEP | frozenset({
+    ("لائٹ", "لائڻ"), ("بڑے", "بڙي"), ("پوٹا", "پوٽا"), ("پورٹ", "پورٽ"), ("پوٹن", "پوٽن"),
+    ("ڏيٹ", "ڏيڻ"), ("کٹي", "کڻي"), ("گھٹي", "گھڻي"), ("سڈایو", "سڏايو"), ("ٹن", "ٽن"),
+    ("ٹوٹ", "ٽوٽ"), ("ڄاٹ", "ڄاڻ"), ("ڳاٹيٽي", "ڳاڻيٽي"),
 })  # fmt: skip
 
 

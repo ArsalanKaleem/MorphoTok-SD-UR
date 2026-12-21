@@ -64,7 +64,8 @@ sindhinorm -l my_lexicon.json.gz < input.txt > output.txt
    form occurs ≤ 100 times **and** the other form is ≥ 50× more frequent.
 5. A word written entirely in Sindhi letters is otherwise left as it is. Both heh shapes
    (ه, ھ) are used in Sindhi; `fold_heh=True` merges them by frequency.
-6. 24 pairs judged different or unsure by a native reviewer are never merged.
+6. 37 pairs judged different or unsure by a native reviewer are never merged (24 from the
+   0.1.0 review, 13 Urdu-letter rewrites from the 0.3.0 review).
 7. Words not in the word list get the usual Sindhi letter for each keyboard letter
    (ی ى ے → ي, ہ → ه, ك → ڪ).
 8. *(0.3.0)* Urdu letters ٹ ڈ ڑ, typed for ٽ ڊ ڙ (or the look-alikes ڻ ڏ), are rewritten
@@ -102,7 +103,7 @@ Measured with the bundled word list (details and scripts:
 |---|---|---|
 | Keyboard-typed UD Sindhi (ي ه ڪ typed as ی ہ ک): restored exactly | 87.1% | **94.6%** |
 | Keyboard-typed SiPOS news: restored exactly | 88.3% | **95.5%** |
-| Same, with ٽ ڊ ڙ also typed as ٹ ڈ ڑ: UD / SiPOS | 79.9% / 81.4% | **93.7% / 95.1%** |
+| Same, with ٽ ڊ ڙ also typed as ٹ ڈ ڑ: UD / SiPOS | 79.9% / 81.4% | **93.7% / 95.0%** |
 | Clean Sindhi changed: UD / SiPOS | 0.03% / 0.00% | 0.03% / 0.00% |
 | Urdu text (UD Urdu) changed (lower is better) | 51.5% | **7.6%** |
 
@@ -116,7 +117,7 @@ The 0.1.0 rules followed Wikipedia's majority spelling even into non-Sindhi lett
 
 **Limits.**
 * Frequency cannot always tell a rare real word from a typing slip when ک and ڪ both give real
-  words. The native keep-list covers the 24 reviewed cases.
+  words. The native keep-list covers the reviewed cases.
 * One native reviewer. Sindhi only (no Urdu mode).
 * Sentence context relies on a short list of evidence words: a very short Sindhi sentence
   (one or two words) usually has too little evidence, so تہ and کی stay as typed there.

@@ -154,13 +154,17 @@ of their تہ/کی changed). Held-out test splits (`python scripts/21_sindhinorm
 | UD Sindhi, ي ه ڪ typed as ی ہ ک: altered tokens restored exactly | 87.07% | **94.59%** |
 | SiPOS, same typing | 88.30% | **95.52%** |
 | UD Sindhi, also ٽ ڊ ڙ typed as ٹ ڈ ڑ | 79.90% | **93.67%** |
-| SiPOS, same | 81.35% | **95.05%** |
+| SiPOS, same | 81.35% | **95.02%** |
 | Clean UD Sindhi tokens changed | 0.03% | 0.03% |
 | Clean SiPOS tokens changed | 0.00% | 0.00% |
-| UD Urdu tokens changed (lower is better) | 51.45% | **7.59%** |
+| UD Urdu tokens changed (lower is better) | 51.45% | **7.58%** |
 
 These restoration figures count exact matches on whole sentences, so the 0.2.0 column differs
 from the per-token ی-only test above (94.9%). The Urdu-letter rewrites in the word list (73
-words) await native review (`data/audit/review/sd_v030_urdu_letters.csv`, git-ignored).
+words) were reviewed by the native speaker on 2026-12-22
+(`data/audit/review/sd_v030_urdu_letters.csv`, git-ignored): 60 SAME, 3 DIFFERENT, 2 a wrong
+word, 8 UNSURE. The 13 non-SAME pairs were added to `NATIVE_KEEP` (now 37 pairs) before the
+figures above were recomputed; the review changed only the SiPOS Urdu-letter row (95.05% →
+95.02%) and the Urdu row (7.59% → 7.58%).
 Whether 0.3.0 changes the preregistered tagging result (T5) has not been tested; that would
 need a new amendment before running it.

@@ -331,7 +331,7 @@ explain("ہن آهی کري")
                 </select>
               </label>
               <label for="foldHeh" class="inline"><input id="foldHeh" type="checkbox"> Also merge the two heh shapes (<bdi lang="sd">ه</bdi> / <bdi lang="sd">ھ</bdi>)</label>
-              <label for="keepOn" class="inline"><input id="keepOn" type="checkbox" checked> Use the native speaker's keep-list (24 pairs)</label>
+              <label for="keepOn" class="inline"><input id="keepOn" type="checkbox" checked> Use the native speaker's keep-list (37 pairs)</label>
               <label for="ratio">ک → ڪ only if the other form is at least <output id="ratioOut">50</output>× more frequent
                 <input id="ratio" type="range" min="2" max="500" step="1" value="50">
               </label>
@@ -367,7 +367,7 @@ explain("ہن آهی کري")
           <li>Where there is a choice of Sindhi letter, the spelling more frequent in Sindhi Wikipedia wins.</li>
           <li><bdi class="sdi" lang="sd">ک</bdi> becomes <bdi class="sdi" lang="sd">ڪ</bdi> only if the typed form occurs at most 100 times and the other form at least 50 times more often.</li>
           <li>A word written entirely in Sindhi letters is otherwise left as it is.</li>
-          <li>24 pairs that a native Sindhi speaker judged to be different words (or was unsure about) are never merged, for example <bdi class="sdi" lang="sd">کي</bdi> / <bdi class="sdi" lang="sd">ڪي</bdi>.</li>
+          <li>37 pairs that a native Sindhi speaker judged to be different words (or was unsure about) are never merged, for example <bdi class="sdi" lang="sd">کي</bdi> / <bdi class="sdi" lang="sd">ڪي</bdi>.</li>
           <li>Words not in the word list get the usual Sindhi letter for each keyboard letter: <bdi class="sdi" lang="sd">ی ى ے</bdi> → <bdi class="sdi" lang="sd">ي</bdi>, <bdi class="sdi" lang="sd">ہ</bdi> → <bdi class="sdi" lang="sd">ه</bdi>, <bdi class="sdi" lang="sd">ك</bdi> → <bdi class="sdi" lang="sd">ڪ</bdi>.</li>
           <li><em>0.3.0.</em> Urdu letters <bdi class="sdi" lang="sd">ٹ ڈ ڑ</bdi>, typed for <bdi class="sdi" lang="sd">ٽ ڊ ڙ</bdi> (or the look-alikes <bdi class="sdi" lang="sd">ڻ ڏ</bdi>), are rewritten only towards a spelling in the word list: <bdi class="sdi" lang="sd">ٹنڈو</bdi> → <bdi class="sdi" lang="sd">ٽنڊو</bdi>, <bdi class="sdi" lang="sd">ماٹھو</bdi> → <bdi class="sdi" lang="sd">ماڻھو</bdi>.</li>
           <li><em>0.3.0.</em> In a sentence with clear Sindhi evidence (at least two of: words such as <bdi class="sdi" lang="sd">آهي</bdi>, <bdi class="sdi" lang="sd">جي</bdi>, <bdi class="sdi" lang="sd">کان</bdi>; the signs <bdi class="sdi" lang="sd">۾ ۽</bdi>; letters Urdu does not use) and no Urdu evidence, <bdi class="sdi" lang="sd">تہ کی کئی</bdi> become <bdi class="sdi" lang="sd">ته کي ڪئي</bdi>.</li>
@@ -437,7 +437,7 @@ sindhinorm -l my_lexicon.json.gz &lt; input.txt &gt; output.txt</code></pre></di
           <tbody>
             <tr><td>Keyboard-typed UD Sindhi (<bdi class="sdi" lang="sd">ي ه ڪ</bdi> typed as <bdi class="sdi" lang="sd">ی ہ ک</bdi>): restored exactly</td><td class="n">87.1%</td><td class="n"><b>94.6%</b></td></tr>
             <tr><td>Keyboard-typed SiPOS news: restored exactly</td><td class="n">88.3%</td><td class="n"><b>95.5%</b></td></tr>
-            <tr><td>Same, with <bdi class="sdi" lang="sd">ٽ ڊ ڙ</bdi> also typed as <bdi class="sdi" lang="sd">ٹ ڈ ڑ</bdi>: UD / SiPOS</td><td class="n">79.9% / 81.4%</td><td class="n"><b>93.7% / 95.1%</b></td></tr>
+            <tr><td>Same, with <bdi class="sdi" lang="sd">ٽ ڊ ڙ</bdi> also typed as <bdi class="sdi" lang="sd">ٹ ڈ ڑ</bdi>: UD / SiPOS</td><td class="n">79.9% / 81.4%</td><td class="n"><b>93.7% / 95.0%</b></td></tr>
             <tr><td>Clean Sindhi changed: UD / SiPOS</td><td class="n">0.03% / 0.00%</td><td class="n">0.03% / 0.00%</td></tr>
             <tr><td>Urdu text (UD Urdu) changed, lower is better</td><td class="n">51.5%</td><td class="n"><b>7.6%</b></td></tr>
           </tbody>
@@ -460,7 +460,7 @@ sindhinorm -l my_lexicon.json.gz &lt; input.txt &gt; output.txt</code></pre></di
       <section class="doc" id="limits">
         <h2>Limits</h2>
         <ul>
-          <li>Frequency cannot always tell a rare real word from a typing slip when <bdi class="sdi" lang="sd">ک</bdi> and <bdi class="sdi" lang="sd">ڪ</bdi> both give real words; the native keep-list covers the 24 reviewed cases.</li>
+          <li>Frequency cannot always tell a rare real word from a typing slip when <bdi class="sdi" lang="sd">ک</bdi> and <bdi class="sdi" lang="sd">ڪ</bdi> both give real words; the native keep-list covers the reviewed cases.</li>
           <li>Sentence context uses a short list of evidence words, so in a very short sentence <bdi class="sdi" lang="sd">تہ</bdi> and <bdi class="sdi" lang="sd">کی</bdi> may stay as typed.</li>
           <li>Spelling slips that are not keyboard letters (<bdi class="sdi" lang="sd">ڇوڪڑو</bdi> for <bdi class="sdi" lang="sd">ڇوڪرو</bdi>, <bdi class="sdi" lang="sd">بولي</bdi> for <bdi class="sdi" lang="sd">ٻولي</bdi>) are not fixed.</li>
           <li>One native reviewer. Sindhi only; there is no Urdu mode.</li>
@@ -471,7 +471,7 @@ sindhinorm -l my_lexicon.json.gz &lt; input.txt &gt; output.txt</code></pre></di
         <h2>Changelog</h2>
         <h3>0.3.0</h3>
         <ul>
-          <li>Urdu letters ٹ ڈ ڑ are rewritten towards attested Sindhi spellings.</li>
+          <li>Urdu letters ٹ ڈ ڑ are rewritten towards attested Sindhi spellings; a native reviewer checked all 73 such rewrites and 13 were added to the keep-list.</li>
           <li>Sentence context: تہ, کی, کئی become ته, کي, ڪئي inside clearly Sindhi sentences. Keyboard-typed news restored: 88.3% → 95.5%.</li>
           <li>Clearly Urdu sentences are left alone: Urdu words changed 51.5% → 7.6%.</li>
           <li><code>Normalizer.v020()</code> and CLI flags restore the 0.2.0 behaviour.</li>
