@@ -5,7 +5,9 @@ title: "sindhinorm: a corpus-guided, native-validated spelling normalizer for Si
 abstract: >-
   sindhinorm normalizes Sindhi text typed on mixed Urdu, Persian and Arabic keyboards.
   Since 0.2.0 it changes only the letters a non-Sindhi keyboard produces and leaves
-  correctly typed Sindhi alone. It decides per word, using word frequencies from Sindhi
+  correctly typed Sindhi alone. Version 0.3.0 also rewrites the Urdu letters ٹ ڈ ڑ towards
+  attested Sindhi spellings, uses the sentence to fix Urdu-keyboard forms such as تہ and کی,
+  and leaves clearly Urdu sentences unchanged. It decides per word, using word frequencies from Sindhi
   Wikipedia, and never merges spelling pairs that a native Sindhi speaker judged to be
   different words. It is part of
   MorphoTok-SD-UR, a preregistered study of morphology-aware tokenization for Sindhi and Urdu.
@@ -14,8 +16,8 @@ authors:
   - family-names: Kaleem
     given-names: Arsalan
     orcid: "https://orcid.org/0009-0002-9054-6965"
-version: 0.2.0
-date-released: 2026-11-22
+version: 0.3.0
+date-released: 2026-12-22
 doi: 10.5281/zenodo.24093293
 identifiers:
   - type: doi
