@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-22)
 
 * **Urdu letters** (`urdu_letters=True`, default): ٹ ڈ ڑ, which an Urdu keyboard types for
   the Sindhi ٽ ڊ ڙ (and, by look-alike, ڻ ڏ), are rewritten only towards a spelling attested
